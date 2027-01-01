@@ -58,7 +58,7 @@ Tankful shows only what it can verify.
 
 - **Codex CLI publishes a real quota.** Every Codex turn writes a `token_count` event with an official `used_percent` and reset time for each rate-limit window (5-hour and weekly, identified by the window's duration). Tankful reads the newest one and shows it as-is — no math, no guessing.
 - **Claude Code now publishes a real quota too.** Since v2.1.80, Claude Code's statusline receives an official `rate_limits` object with `five_hour`/`seven_day` used percentages and reset times. A bundled bridge captures that field the moment Claude Code renders it; Tankful reads the capture and shows it as-is. Both services show official, Anthropic/OpenAI-reported numbers now — nothing in this app is estimated.
-- **Stale and reset states are shown as states, not hidden.** If the newest data for either service is more than a few minutes old, the panel says "as of X ago" instead of presenting it as current. If a window's reset time has already passed but nothing has refreshed it since, the panel says the window reset and names what refreshes it — it never fabricates a fresh 0%.
+- **Stale and reset states are shown as states, not hidden.** The Claude section always says when Claude Code last reported, e.g. "reported 8 minutes ago". Codex data more than a few minutes old is marked "as of X ago". If a window's reset time has already passed but nothing has refreshed it since, the panel says the window reset and names what refreshes it — it never fabricates a fresh 0%.
 
 ## Privacy & data access
 
@@ -67,7 +67,7 @@ Tankful shows only what it can verify.
 | `~/.codex/sessions/**/rollout-*.jsonl` | The newest `rate_limits` line in each candidate file (tail-only, last ≤1 MB read per file) | Read-only | None |
 | `~/.claude.json` | One field: `oauthAccount.organizationType` (plan tier) | Read-only | None |
 | `~/.claude/settings.json` | Edited **once**, by the installer only — one key (`statusLine.command`), with a timestamped backup written first. The app itself never opens this file. | Write (installer only) | None |
-| `~/Library/Application Support/Tankful/claude-rate-limits.json` | Written by the bridge executable on every statusline render; contains only used-percentages and reset timestamps for each window — no message content, ever. Mode `0600`. | Read (app) / Write (bridge) | None |
+| `~/Library/Application Support/Tankful/claude-rate-limits.json` | Written by the bridge executable when a statusline render brings current limits; contains only used-percentages and reset timestamps for each window — no message content, ever. Mode `0600`. | Read (app) / Write (bridge) | None |
 | `api.github.com` (update check) | Anonymous GET for this repository's latest release tag, when the panel opens and at most every six hours. The request carries no account data, no usage data, no identifiers — it is the same query as opening the releases page in a browser. | — | Outbound HTTPS to GitHub only |
 
 Transcripts under `~/.claude/projects` are **not read at all** — Tankful no longer looks at conversation content in any form. The app process itself writes nothing, and its only network request is the anonymous version check in the table above — none of your data rides along, ever.
@@ -81,6 +81,9 @@ Transcripts under `~/.claude/projects` are **not read at all** — Tankful no lo
 
 **Where do the Claude numbers come from?**
 Claude Code's own statusline API. Since v2.1.80 it hands every statusline command a `rate_limits` object with official used-percentages — see [Anthropic's statusline docs](https://code.claude.com/docs/en/statusline). Tankful's bridge captures that field; nothing is computed or estimated.
+
+**Why doesn't Refresh change the Claude numbers, or why do they differ from claude.ai?**
+Refresh re-reads the local files; it does not ask Anthropic for your usage. Claude numbers change when Claude Code gets a response in a terminal on this Mac, so usage from claude.ai or another computer shows up after your next message there. With several sessions open, Tankful keeps the newest reading, so an idle session cannot bring back an old number.
 
 **Why is the Claude row stale?**
 Either there's no Claude Code session currently running a statusline, or the current session hasn't gotten its first API response yet. The bridge only sees data when Claude Code hands it some. Claude numbers also require a Pro or Max plan (free-tier accounts get no `rate_limits` field) and Claude Code v2.1.80+.
