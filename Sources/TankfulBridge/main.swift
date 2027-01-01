@@ -13,9 +13,6 @@ import TankfulCore
 /// runaway payload would cost more than the rate limits hiding in it are worth.
 private let parseByteLimit = 4 * 1024 * 1024
 private let readChunkSize = 64 * 1024
-/// `capturedAt` doubles as the app's liveness signal, so an unchanged snapshot is still
-/// rewritten once a minute.
-private let rewriteInterval: TimeInterval = 60
 
 private func warn(_ message: String) {
     try? FileHandle.standardError.write(contentsOf: Data("TankfulBridge: \(message)\n".utf8))
@@ -53,23 +50,13 @@ private func captureSnapshot(stdin: Data, arguments: BridgeArguments) {
 
     let url = arguments.snapshotPath.map { URL(fileURLWithPath: $0) } ?? Env.live.claudeSnapshotURL
     let now = Date()
-    guard !isCurrent(snapshotAt: url, hash: parsed.canonicalHash, now: now) else { return }
+    let existing = (try? Data(contentsOf: url)).flatMap { try? ClaudeSnapshotFile.decode($0) }
+    guard ClaudeSnapshotWritePolicy.shouldWrite(parsed, over: existing, now: now) else { return }
     do {
         try AtomicFileWriter.write(ClaudeSnapshotFile.encode(parsed, capturedAt: now), to: url)
     } catch {
         warn("could not write \(url.path): \(error)")
     }
-}
-
-private func isCurrent(snapshotAt url: URL, hash: String, now: Date) -> Bool {
-    guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-          let modified = attributes[.modificationDate] as? Date else { return false }
-    // A negative age means the file is stamped in the future; rewrite rather than trust it.
-    let age = now.timeIntervalSince(modified)
-    guard age >= 0, age < rewriteInterval else { return false }
-    guard let data = try? Data(contentsOf: url),
-          let decoded = try? ClaudeSnapshotFile.decode(data) else { return false }
-    return decoded.sourceHash == hash
 }
 
 // MARK: - Chain
