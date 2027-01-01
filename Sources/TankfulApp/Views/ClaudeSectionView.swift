@@ -27,9 +27,16 @@ struct ClaudeSectionView: View {
                 QuotaBarRow(item: row, now: now)
             }
 
-            // Staleness only means no status line rendered lately. The bridge stays silent when
+            // An old reading only means no session reported lately. The bridge stays silent when
             // Claude Code sends no rate limits, so this must not claim the app is closed.
-            FreshnessNote(freshness: store.claudeFreshness)
+            if let snapshot = store.claudeSnapshot {
+                Text(WindowFormat.claudeReportNote(capturedAt: snapshot.capturedAt, now: now))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                FreshnessNote(freshness: store.claudeFreshness)
+            }
         }
     }
 

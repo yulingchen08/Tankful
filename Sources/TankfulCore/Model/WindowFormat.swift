@@ -59,6 +59,14 @@ public enum WindowFormat {
         }
     }
 
+    /// Always dated, unlike `freshnessNote`: Refresh cannot fetch newer Claude numbers, so the
+    /// panel has to show how old they are and what does update them.
+    public static func claudeReportNote(capturedAt: Date, now: Date) -> String {
+        let reported = "reported \(relative(date: capturedAt, now: now))"
+        guard now.timeIntervalSince(capturedAt) >= 60 else { return reported }
+        return "\(reported) — send a message in Claude Code to update"
+    }
+
     public static func relative(age: TimeInterval) -> String {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .full

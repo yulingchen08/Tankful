@@ -60,6 +60,15 @@ import Testing
             == "no Codex sessions found")
     }
 
+    @Test func aClaudeReadingIsAlwaysDatedAndSaysWhatUpdatesIt() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(WindowFormat.claudeReportNote(capturedAt: now.addingTimeInterval(-59), now: now)
+            == "reported just now")
+        // Eight minutes still counts as fresh, which is exactly when the age used to be hidden.
+        #expect(WindowFormat.claudeReportNote(capturedAt: now.addingTimeInterval(-480), now: now)
+            == "reported 8 minutes ago — send a message in Claude Code to update")
+    }
+
     // MARK: - Relative time
 
     @Test func subMinuteDeltasReadAsJustNow() {

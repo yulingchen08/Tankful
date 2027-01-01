@@ -15,6 +15,7 @@ struct FooterView: View {
             Button("Refresh") { store.requestRefresh() }
                 .buttonStyle(.borderless)
                 .font(.footnote)
+                .help("Re-reads the local files. Claude numbers only change after a message in Claude Code.")
             Button("Quit") { NSApp.terminate(nil) }
                 .buttonStyle(.borderless)
                 .font(.footnote)
@@ -22,7 +23,7 @@ struct FooterView: View {
     }
 
     private var lastRefreshText: String {
-        guard let lastRefreshAt = store.lastRefreshAt else { return "never refreshed" }
-        return "updated \(WindowFormat.relative(date: lastRefreshAt, now: store.now()))"
+        guard let lastRefreshAt = store.lastRefreshAt else { return "not checked yet" }
+        return "files checked \(WindowFormat.relative(date: lastRefreshAt, now: store.now()))"
     }
 }
